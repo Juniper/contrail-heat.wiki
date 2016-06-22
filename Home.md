@@ -38,9 +38,8 @@ https://github.com/Juniper/contrail-heat/tree/master/generated/resources
 
 ### Deprecation of heat resources
 
-Heat resources Version 1 with hierarchy OS::Contrail::\<ResourceName\> will be deprecated. Hence service chains should not be created using V1 heat templates. These heat resources will be available only to help with transition to the new version. Existing V1 templates will continue working for now.
+Heat resources Version 1 with hierarchy OS::Contrail::\<ResourceName\> will be deprecated. Hence new service chains should not be created using V1 heat templates. These heat resources will be available only to help with transition to the new version. Existing V1 templates will continue working for now.
 
-Starting 3.0.2 a new version (V2) has been introduced OS:ContrailV2:\<ResourceName\>. In this version all Contrail resources have been auto-generated for heat CRUD operations. In addition a new version for service chaining (V2) has been introduced with port-tuple. Service chaining should now use port-tuple based mechanism in V2.
 
 ### Release 3.0.0 and heat
 Contrail 3.x + Heat requires 3.0.2 as a minimum. Customers running previous 3.0.0 and willing to use Contrail Heat resources should upgrade. In other words, all R3.0 releases prior to 3.0.2 would not support heat.
@@ -50,3 +49,29 @@ The Version-1 heat templates used in R2.x releases, would still work in the R3.x
 We advise customers to rewrite the heat templates with the version-2 format. Example templates are here.  
 https://github.com/Juniper/contrail-heat/tree/master/contrail_heat/new_templates
 
+## Service chaining support in Release 3.x
+Starting Release 3.0.2 a new version for service chaining (V2) has been introduced with **port-tuple**. Service chaining should now use port-tuple based mechanism in V2.
+
+### Service chaining using Version-1 Service-templates
+In R2.x, the service-monitor daemon would create a VM object for each VM based service
+instance and create/attach ports to the VM. The VM object was being usedto bind the
+VM based service instances to the ports.
+
+In this model, heat engine knew only about the service instance object. The objects created 
+by the service-monitor daemon (such as VM, ports, ...) were not visible to heat. 
+We saw issues with this approach and decided on the new design of port-tuples.
+
+Release 3.x will support version-1 way of Service-chaining (although it is deprecated). We recommend that customers DO NOT use the version-1 service chaining, instead they should rewrite their heat-templates using version-2 service-chaining (port-tuple way). Here is a link to template using the version-1 service-chaining  
+https://github.com/Juniper/contrail-heat/blob/master/contrail_heat/template/service_chain.yaml
+
+### Service chaining using Version-2 Service-templates
+
+With the new design of service-chaining support, user can create ports and bind them to the created VM based service instance. All the objects created are directly visible to the heat-engine and thus managed by heat directly.
+
+A new object called PortTuple was added to the schema whcih contains all the ports of a VM.
+The workflow is as follows:
+
+- User creates a port-tuple
+- User creates ports and marks them left/right/mgmt etc and adds them to a port-tuple.
+- User links the port-tuple to a service instance
+- User launches the virtual-machine using the ports in a port-tuple
